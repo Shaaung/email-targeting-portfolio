@@ -1,0 +1,43 @@
+Email Campaign Incrementality & Customer Targeting
+Analysis specification recorded December 6, 2026, before inspecting outcome summaries in this analysis run.
+This is a retrospective secondary analysis of a public historical experiment, not a preregistered live experiment.
+
+Primary outcome: two-week spend per originally assigned customer, including zeros.
+Primary comparisons: Mens E-Mail vs No E-Mail; Womens E-Mail vs No E-Mail.
+Two-sided family alpha=.05, Holm adjustment across these two primary tests. Show marginal 95% CIs clearly labeled; also report conservative Bonferroni 97.5% individual CIs.
+Secondary outcomes: conversion and visit, exploratory family of four comparisons with separate Holm adjustment.
+SRM: chi-square vs allocation (1/3,1/3,1/3), threshold .0005; do not rebalance. Full source allocation and post-preparation allocation checked.
+Data: retain all legitimate customer rows. Identical feature/outcome rows are not proof of duplicate people; no unique customer ID in the source. Add row_id only for provenance.
+Baseline balance: standardized mean differences for numeric/binary/one-hot pretreatment features. Do not remove rows to force balance.
+No conditioning on visits/purchases. No silent winsorization. Untrimmed primary estimate; bootstrap and HC3-adjusted regression as sensitivity analyses.
+Targeting split: stratify on assigned arm only, seed 431, 60% training, 20% validation, 20% test. Test outcomes used only after the choice of policy has been saved.
+Policy models: separate ridge regressions for each arm, pretreatment features only; alpha in [10,100,1000]. Revenue predictions clipped at zero. Use log1p(history), recency, mens, womens, newbie, zip_code, channel. Exclude redundant history_segment and all post-treatment fields.
+Policy decision: pick highest predicted incremental contribution, permit no email. Candidate email caps 25%,50%,100%, ranked by positive predicted net gain. Costs are scenarios, not observed facts: margin=.40, per-send cost=$.02 for selection.
+Choose alpha and cap by validation AIPW contribution value. Select best uniform-email benchmark on validation. Freeze both before test evaluation. No retuning after viewing test results.
+Final policy evaluation: test AIPW (primary), IPW (sensitivity), known assignment probability 1/3. Paired contrasts vs no email and validation-selected uniform email; Holm across two contrasts. Intervals are conditional on fitted models/policy, not full training/selection uncertainty.
+Exploratory HTE: interaction models separately for recency (<=6 vs >6), history (<=200 vs >200), newbie, and channel. Joint interaction tests; Holm across four. Do not infer heterogeneity from one subgroup significant and another not.
+Financial sensitivity: margins .20,.40,.60 and per-send cost .01,.05,.10,.25; report estimates, not realized business gains. Frozen policy evaluated across costs; no test-based policy reselection.
+Next experiment: equal three-arm fixed allocation; power .80/.90; conservative two-comparison alpha .025; primary revenue MDE $.10/$.20/$.30; secondary conversion MDE .1/.2/.3 percentage points. Completion window two weeks after last assignment. Daily eligible traffic is an assumption.
+Future work only: Thompson sampling; no adaptive simulation in this project.
+
+EXPLORATORY ADDENDUM, after initial test results on December 6:
+The selected policy sends to 50% while the uniform benchmark sends to 100%. Add a matched-capacity stochastic uniform policy sending with probability equal to the frozen targeting send share. Report paired marginal CI vs this benchmark, exploratory only. Do not alter models, selected cap, or primary policy contrasts. This distinguishes prioritization value from volume; it is not a new confirmatory test.
+
+
+EXPLORATORY EXTENSION specified after the original results, December 6:
+Answer original Hillstrom fixed-capacity questions: exactly 10,000 sends out of 64,000 (15.625%) and exactly 10,000 suppressions (54,000 sends; 84.375%). Evaluate proportional quotas of 2,000 and 10,800 on the existing 12,800 test subset. These exact-volume scenarios can force low/negative predicted-gain sends; they are not unrestricted optimal policies.
+Fair selector comparison fixes content to the validation-selected uniform Mens email in EVERY method. Compare (a) random selection averaged over exact-quota random draws, (b) highest historical spend, (c) highest predicted purchase probability under that email, and (d) highest predicted incremental revenue of the same email vs no email using the frozen ridge model. This isolates selection, not content choice.
+Response model: training-only logistic regression for customers assigned the frozen uniform arm, C=1, standard scaling/one-hot preprocessing trained there, max_iter=2000, no class balancing and no outcome-driven tuning. Covariates match the existing model. Ties break by fixed random seed independent of outcomes/assignments. Do not change prior split, revenue model, selected cap or uniform arm.
+New comparisons are exploratory because the test outcomes were already reviewed; this is not a fresh untouched validation sample. Evaluate AIPW and IPW values plus paired contrasts vs random and no email. Holm adjustment across six ranking-vs-random contrasts (three deterministic rankings x two quotas), separately by estimator. Report marginal CIs and conservative six-contrast simultaneous CIs. Never select a deployment winner from the lowest new p-value.
+Illustrative full-cohort rankings have exact 10,000 and 54,000 sends. They use pretreatment features but include training customers and have no independent evaluation; export row IDs only as reproducibility indices, not real customer contacts. Selected/suppressed profiles are descriptions, not causal effects.
+Metric addendum: visit/purchase rates and spend per assigned customer; spend per buyer is descriptive only. Mens-vs-Womens direct contrasts in spend, conversion and visit are post-hoc, with Holm across the three. Existing control contrasts remain unchanged.
+Next steps: prospectively compare one locked ranking against random and historical-spend selection at equal capacity, retaining a no-email holdout; observed costs/guardrails and a new sample are required. Thompson sampling remains future work.
+
+FOLLOW-UP PLANNING CLARIFICATION (same exploratory extension)
+The new prospective four-strategy proposal has two primary contrasts: locked
+ranking versus random and locked ranking versus historical-spend selection.
+No-email calibration is secondary. A separate four-arm sample-size table uses
+alpha .025 per comparison and historical maximum outcome variance, solely as an
+illustrative normal approximation. Pilot-specific strategy-arm variances and
+business MDE/traffic must be verified before launch. The original three-arm
+planning table is retained unchanged for provenance.
